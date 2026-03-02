@@ -21,28 +21,26 @@ import { css } from "@emotion/react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { SubmitHandler, useForm } from "react-hook-form";
-import { auth, RegisterData, registerEmail } from "@org/firebase"
-import { GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { googleLogin } from "apps/web/src/services";
+import { RegisterInputs } from "apps/web/src/types";
 export default function Index() {
-  // 0 = Login, 1 = Register
   const router = useRouter()
-
+  const [loading, setLoading] = useState(0)
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm();
-  const onSubmit: SubmitHandler = async (data) => {
-    console.log("Form Data:", data);
-    let user = await registerEmail(data)
+
+  const onSubmit: SubmitHandler<RegisterInputs> = async (data) => {
+    try {
+      console.log("Form Data:", data);
+      // await registerUser(data); 
+    } catch (error) {
+      console.error(error);
+    }
   };
-  const googleLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    const result = await signInWithPopup(auth, provider);
-    const user = result.user;
-    const idToken = await user.getIdToken();
-    console.log(idToken);
-  }
+
   return (
 
     <Container maxWidth="sm" sx={{ mt: 5 }}>
@@ -76,12 +74,9 @@ export default function Index() {
                   fullWidth
                 />
                 {errors.firstName ?
-                  <span css={css`
-                  color:red;
-                  padding: 0px;
-                  `}>
-                    {errors.firstName.message}
-                  </span>
+                  <Typography variant="caption" sx={{ color: 'error.main', display: 'block' }}>
+                    {errors.email.message}
+                  </Typography>
                   : ""}
               </FormControl>
 
@@ -101,12 +96,9 @@ export default function Index() {
                 />
 
                 {errors.lastName ?
-                  <span css={css`
-                  color:red;
-                  padding: 0px;
-                  `}>
-                    {errors.lastName.message}
-                  </span>
+                  <Typography variant="caption" sx={{ color: 'error.main', display: 'block' }}>
+                    {errors.email.message}
+                  </Typography>
                   : ""}
               </FormControl>
             </Grid>
@@ -132,12 +124,9 @@ export default function Index() {
                   fullWidth
                 />
                 {errors.email ?
-                  <span css={css`
-                  color:red;
-                  padding: 0px;
-                  `}>
+                  <Typography variant="caption" sx={{ color: 'error.main', display: 'block' }}>
                     {errors.email.message}
-                  </span>
+                  </Typography>
                   : ""}
               </FormControl>
 
@@ -159,13 +148,9 @@ export default function Index() {
                   fullWidth
                 />
                 {errors.password ?
-                  <span css={css`
-                  color:red;
-                  padding: 0px;
-                  `}>
-
-                    {errors.password.message}
-                  </span>
+                  <Typography variant="caption" sx={{ color: 'error.main', display: 'block' }}>
+                    {errors.email.message}
+                  </Typography>
                   : ""}
               </FormControl>
 
@@ -191,10 +176,16 @@ export default function Index() {
               </Link>
             </Grid>
           </Grid>
-
-          <Button type="submit" variant="contained" fullWidth>
-            Sign in
-          </Button>
+          {
+            loading ?
+              <Button type="submit" variant="contained" disabled fullWidth>
+                lOADING...
+              </Button>
+              :
+              <Button type="submit" variant="contained" fullWidth>
+                Sign up
+              </Button>
+          }
 
           <Typography sx={{ textAlign: "center" }}>
             have an account?{" "}

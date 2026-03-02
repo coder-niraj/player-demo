@@ -16,30 +16,87 @@ import {
   FormControl,
   FormControlLabel,
   Grid,
+  Select,
+  MenuItem,
 } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-
 import { css } from '@emotion/react';
 import { SubmitHandler, useForm } from 'react-hook-form';
-import { loginEmail } from '@org/firebase';
+import { loginInputs } from 'apps/web/src/types';
+import { googleLogin } from "apps/web/src/services";
+import { loginEmail } from "apps/web/src/services";
+import { apiCall } from 'apps/web/src/api';
+import { API_CONFIG } from 'apps/web/src/api/all';
+import { useTranslation } from "react-i18next"
+
 export default function Index() {
   const router = useRouter();
+  const [language,setLanguage] = useState('en')
+  const { t,i18n } = useTranslation("auth")
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null);
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm();
-  const onSubmit: SubmitHandler = async (data) => {
-    console.log("Form Data:", data);
-    let user = await loginEmail(data)
-    console.log(user);
+  
+const handleAuthSuccess = (res: any) => {
+  console.log("logged in")
+    // router.push('/');
   };
+  const onSubmit: SubmitHandler<loginInputs> = async (data) => {
+    setError(null)
+    setLoading(true)
+    try {
+      const Id = await loginEmail(data);
+      let res = await apiCall('post', {}, {
+        idToken: Id
+      }, API_CONFIG.AUTH.LOGIN)
+      if(res.success){
+        handleAuthSuccess(res)
+        setLoading(false)
+      }else{
+      setError(t("loginFailed"))
+      setLoading(false)
+      }
+    } catch (error) {
+      setError(t("loginFailed"))
+      setLoading(false)
+    }
+  };
+  const loginGoogle = async () => {
+    try {
+      const Id = await googleLogin();
+      let res = await apiCall('post', {}, {
+        idToken: Id
+      }, API_CONFIG.AUTH.LOGIN)
+      if(res.success){
+        handleAuthSuccess(res)
+      }
+    } catch (error) {
+     setError(t('googleLoginFailed'))
+    }
+  };
+  const handleChange=(event)=>{
+    setLanguage(event.target.value)
+    i18n.changeLanguage(event.target.value)
+  }
   return (
     <Container maxWidth="sm" sx={{ mt: 5 }}>
+      <Select
+          value={language}
+          onChange={handleChange}
+          displayEmpty
+          inputProps={{ 'aria-label': 'Without label' }}
+        >
+          <MenuItem value={"en"}>English</MenuItem>
+          <MenuItem value={"hi"}>Hindi</MenuItem>
+        </Select>
       <Card variant="outlined" sx={{ p: 3 }}>
         <Typography fontSize={'25px'} textAlign={'center'}>
-          Login
+          {t('login')}
         </Typography>
         <br />
         <Box
@@ -57,21 +114,18 @@ export default function Index() {
               autoComplete="email"
               autoFocus
               {...register("email", {
-                required: "Email is required",
+                required: t('emailRequired'),
                 pattern: {
                   value: /^\S+@\S+$/i,
-                  message: "Invalid email format"
+                  message: t('invalidEmailFormat'),
                 }
               })}
               fullWidth
             />
             {errors.email ?
-              <span css={css`
-                              color:red;
-                              padding: 0px;
-                              `}>
+              <Typography variant="caption" sx={{ color: 'error.main', display: 'block' }}>
                 {errors.email.message}
-              </span>
+              </Typography>
               : ""}
           </FormControl>
 
@@ -84,23 +138,20 @@ export default function Index() {
               placeholder="••••••"
               type="password"
               {...register("password", {
-                required: "Password is required",
+                required: t('passwordRequired'),
               })}
               fullWidth
             />
             {errors.password ?
-              <span css={css`
-                  color:red;
-                  padding: 0px;
-                  `}>
+              <Typography variant="caption" sx={{ color: 'error.main', display: 'block' }}>
                 {errors.password.message}
-              </span>
+              </Typography>
               : ""}
             <Grid container>
               <Grid size={6}>
                 <FormControlLabel
                   control={<Checkbox value="remember" color="primary" />}
-                  label="Show Password"
+                  label={t("showPassword")}
                 />
               </Grid>
               <Grid size={6}>
@@ -113,23 +164,29 @@ export default function Index() {
                   `}
                   sx={{ alignSelf: 'baseline' }}
                 >
-                  Forgot your password ?
+                  {t('signIn')}
                 </Link>
               </Grid>
             </Grid>
           </FormControl>
-
-          <Button type="submit" variant="contained" fullWidth>
-            Sign in
-          </Button>
+         {
+            loading ?
+              <Button type="submit" variant="contained" disabled fullWidth>
+                {t('loading')}...
+              </Button>
+              :
+              <Button type="submit" variant="contained" fullWidth>
+               {t('signIn')}
+              </Button>
+          }
           <Typography sx={{ textAlign: 'center' }}>
-            don't have an account?{' '}
+           {t('dontHaveAccount')}{' '}
             <Link
               style={{ cursor: 'pointer' }}
               onClick={() => router.push('register')}
               variant="body2"
             >
-              Sign up
+              {t('signUp')}
             </Link>
           </Typography>
 
@@ -139,9 +196,10 @@ export default function Index() {
             <Button
               fullWidth
               variant="outlined"
-              onClick={() => alert('Sign in with Google')}
+              onClick={()=>loginGoogle()}
+
             >
-              Sign in with Google
+              {t("googleSignIn")}
             </Button>
           </Box>
         </Box>
